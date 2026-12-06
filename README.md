@@ -38,24 +38,25 @@ gpg --armor --export-secret-subkeys <SUBKEY_FPR>!
 
 ## Usage on PS4 Linux
 
-Add the remote once, install the extension, and pin it so
-`flatpak uninstall --unused` does not remove it (drop `--user` if your Flatpak
-apps are installed system-wide):
+Add the remote once, install the extension system-wide, and pin it so
+`flatpak uninstall --unused` does not remove it (add `--user` and drop `sudo`
+if your Flatpak apps are installed per-user):
 
 ```bash
-flatpak remote-add --if-not-exists --user ps4-gl \
+sudo flatpak remote-add --if-not-exists ps4-gl \
   https://compact-orb.github.io/fictional-broccoli/ps4-gl.flatpakrepo
-flatpak install --user ps4-gl org.freedesktop.Platform.GL.ps4//26.08
-flatpak pin --user org.freedesktop.Platform.GL.ps4//26.08
+sudo flatpak install ps4-gl org.freedesktop.Platform.GL.ps4//26.08
+sudo flatpak pin org.freedesktop.Platform.GL.ps4//26.08
 ```
 
-Enable the driver for your whole session so both desktop launchers and terminal
-runs pick it up (falls back to `default` for branches without a PS4 build):
+Enable the driver system-wide for systemd user sessions so desktop launchers
+and terminals pick it up (falls back to `default` for branches without a PS4
+build):
 
 ```bash
-mkdir --parents ~/.config/environment.d
-printf 'FLATPAK_GL_DRIVERS=ps4:default:host\n' \
-  > ~/.config/environment.d/flatpak.conf
+sudo mkdir --parents /etc/environment.d
+printf 'FLATPAK_GL_DRIVERS=ps4:default:host\n' | \
+  sudo tee /etc/environment.d/60-ps4-flatpak-gl.conf
 ```
 
 Log out and back in, or test a single app immediately:

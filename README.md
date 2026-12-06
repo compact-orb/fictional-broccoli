@@ -42,9 +42,9 @@ Add the remote once and install the extension for your runtime branch (replace
 `<OWNER>`, `<REPO>`, and `<BRANCH>`, for example `26.08`):
 
 ```bash
-flatpak remote-add --if-not-exists --user ps4-gl \
+flatpak remote-add --if-not-exists ps4-gl \
   https://<OWNER>.github.io/<REPO>/ps4-gl.flatpakrepo
-flatpak install --user ps4-gl org.freedesktop.Platform.GL.ps4//<BRANCH>
+flatpak install ps4-gl org.freedesktop.Platform.GL.ps4//<BRANCH>
 ```
 
 Enable the driver for your whole session so both desktop launchers and terminal

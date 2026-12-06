@@ -1,0 +1,87 @@
+name: Build and Publish
+
+on:
+  workflow_dispatch:
+  push:
+    branches:
+      - main
+    paths:
+      - 'bin/**'
+      - 'keys/**'
+      - 'org.freedesktop.Platform.GL.ps4.yml'
+      - 'patches/**'
+      - '.github/workflows/build.yml'
+
+permissions:
+  contents: read
+  id-token: write
+  pages: write
+
+concurrency:
+  group: pages
+  cancel-in-progress: false
+
+jobs:
+  build:
+    name: Build PS4 GL Extension
+    runs-on: ubuntu-26.04
+
+    steps:
+      - uses: actions/checkout@v7
+
+      - name: Install Host Dependencies
+        run: |
+          sudo apt update
+          sudo apt install --no-install-recommends --yes \
+            flatpak flatpak-builder gnupg
+
+      - name: Install Freedesktop SDK
+        run: |
+          flatpak remote-add --if-not-exists --user flathub \
+            https://dl.flathub.org/repo/flathub.flatpakrepo
+          flatpak install --noninteractive --user flathub \
+            org.freedesktop.Platform//26.08 \
+            org.freedesktop.Sdk//26.08
+
+      - name: Import GPG Signing Subkey
+        if: ${{ secrets.FLATPAK_GPG_PRIVATE_KEY != '' }}
+        env:
+          FLATPAK_GPG_PRIVATE_KEY: ${{ secrets.FLATPAK_GPG_PRIVATE_KEY }}
+        run: |
+          gpg_dir="${RUNNER_TEMP}/gnupg"
+          mkdir --mode=700 --parents "${gpg_dir}"
+          printf '%s\n' "${FLATPAK_GPG_PRIVATE_KEY}" | \
+            gpg --batch --homedir="${gpg_dir}" --import
+          printf 'GPG_HOMEDIR=%s\n' "${gpg_dir}" >> "${GITHUB_ENV}"
+
+      - name: Build and Export Repository
+        env:
+          FLATPAK_GPG_KEY_ID: ${{ secrets.FLATPAK_GPG_KEY_ID }}
+        run: |
+          repo_name="${GITHUB_REPOSITORY#*/}"
+          repo_url="https://${GITHUB_REPOSITORY_OWNER}.github.io/${repo_name}/"
+          ./bin/build.sh \
+            --gpg-homedir "${GPG_HOMEDIR:-}" \
+            --gpg-key "${FLATPAK_GPG_KEY_ID:-}" \
+            --repo-url "${repo_url}"
+
+      - name: Configure GitHub Pages
+        uses: actions/configure-pages@v5
+
+      - name: Upload Pages Artifact
+        uses: actions/upload-pages-artifact@v3
+        with:
+          path: repo
+
+  deploy:
+    name: Deploy to GitHub Pages
+    needs: build
+    runs-on: ubuntu-26.04
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+
+    steps:
+      - name: Deploy to GitHub Pages
+        id: deployment
+        uses: actions/deploy-pages@v4

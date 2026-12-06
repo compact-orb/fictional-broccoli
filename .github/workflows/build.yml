@@ -35,13 +35,16 @@ jobs:
           sudo apt install --no-install-recommends --yes \
             flatpak flatpak-builder gnupg
 
-      - name: Install Freedesktop SDK
+      - name: Install Freedesktop SDKs
         run: |
           flatpak remote-add --if-not-exists --user flathub \
             https://dl.flathub.org/repo/flathub.flatpakrepo
           flatpak install --noninteractive --user flathub \
+            org.freedesktop.Platform//25.08 \
             org.freedesktop.Platform//26.08 \
+            org.freedesktop.Sdk//25.08 \
             org.freedesktop.Sdk//26.08 \
+            org.freedesktop.Sdk.Extension.llvm22//25.08 \
             org.freedesktop.Sdk.Extension.llvm22//26.08
 
       - name: Import GPG Signing Subkey
@@ -64,6 +67,8 @@ jobs:
           repo_name="${GITHUB_REPOSITORY#*/}"
           repo_url="https://${GITHUB_REPOSITORY_OWNER}.github.io/${repo_name}/"
           ./bin/build.sh \
+            --branch 25.08 \
+            --branch 26.08 \
             --gpg-homedir "${GPG_HOMEDIR:-}" \
             --gpg-key "${FLATPAK_GPG_KEY_ID:-}" \
             --repo-url "${repo_url}"

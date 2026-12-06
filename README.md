@@ -1,8 +1,8 @@
 # fictional-broccoli
 
 Builds a PS4-patched Mesa Flatpak GL extension
-(`org.freedesktop.Platform.GL.ps4`) for Freedesktop runtimes and publishes it
-as a signed OSTree repository on GitHub Pages.
+(`org.freedesktop.Platform.GL.ps4`) for Freedesktop runtimes (`25.08` and
+`26.08`) and publishes it as a signed OSTree repository on GitHub Pages.
 
 ## Setup
 
@@ -38,15 +38,19 @@ gpg --armor --export-secret-subkeys <SUBKEY_FPR>!
 
 ## Usage on PS4 Linux
 
-Add the remote once, install the extension system-wide, and pin it so
-`flatpak uninstall --unused` does not remove it (add `--user` and drop `sudo`
+Add the remote once, install the extensions system-wide, and pin them so
+`flatpak uninstall --unused` does not remove them (add `--user` and drop `sudo`
 if your Flatpak apps are installed per-user):
 
 ```bash
 sudo flatpak remote-add --if-not-exists ps4-gl \
   https://compact-orb.github.io/fictional-broccoli/ps4-gl.flatpakrepo
-sudo flatpak install ps4-gl org.freedesktop.Platform.GL.ps4//26.08
-sudo flatpak pin org.freedesktop.Platform.GL.ps4//26.08
+sudo flatpak install ps4-gl \
+  org.freedesktop.Platform.GL.ps4//25.08 \
+  org.freedesktop.Platform.GL.ps4//26.08
+sudo flatpak pin \
+  org.freedesktop.Platform.GL.ps4//25.08 \
+  org.freedesktop.Platform.GL.ps4//26.08
 ```
 
 Enable the driver system-wide for systemd user sessions so desktop launchers
@@ -69,7 +73,8 @@ Future updates pull automatically with `flatpak update`.
 
 ## Updating
 
-- Edit `org.freedesktop.Platform.GL.ps4.yml` to change the runtime branch or
-  update component tarballs and SHA-256 checksums.
+- Edit `org.freedesktop.Platform.GL.ps4.yml` to update component tarballs and
+  SHA-256 checksums, and `.github/workflows/build.yml` to change target runtime
+  branches.
 - Update or add patches under `patches/libdrm/` and `patches/mesa/`.
 - Pushing to `main` rebuilds and republishes the Flatpak repository.

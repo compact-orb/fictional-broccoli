@@ -15,6 +15,7 @@ required_commands=(
     "mv"
     "realpath"
     "rm"
+    "sed"
 )
 
 readonly SCRIPT_DIR="$(dirname "$(realpath "${BASH_SOURCE[0]}")")"
@@ -24,6 +25,7 @@ readonly BUILD_DIR="${REPO_ROOT}/build"
 readonly OSTREE_DIR="${REPO_ROOT}/repo"
 readonly PUBKEY_FILE="${REPO_ROOT}/keys/signing.asc"
 
+BRANCHES=()
 REPO_URL="${FLATPAK_REPO_URL:-}"
 GPG_KEY_ID="${FLATPAK_GPG_KEY_ID:-}"
 GPG_HOMEDIR="${GNUPGHOME:-}"
@@ -48,7 +50,8 @@ check_required_commands() {
 
 usage() {
     cat << 'EOF'
-Usage: build.sh [--gpg-homedir DIR] [--gpg-key ID] [--repo-url URL]
+Usage: build.sh [--branch VER]... [--gpg-homedir DIR] [--gpg-key ID]
+                [--repo-url URL]
 
 Build the PS4 Mesa Flatpak GL extension and export a signed OSTree repo.
 EOF
@@ -57,6 +60,10 @@ EOF
 parse_args() {
     while [[ $# -gt 0 ]]; do
         case "${1}" in
+            --branch)
+                BRANCHES+=("${2}")
+                shift 2
+                ;;
             --gpg-homedir)
                 GPG_HOMEDIR="${2}"
                 shift 2
@@ -89,14 +96,24 @@ manifest_branch() {
 }
 
 build_extension() {
-    log_info "Building Flatpak GL extension from ${MANIFEST}"
+    local branch="${1}"
+    local tmp_manifest="${REPO_ROOT}/.manifest-${branch}.yml"
+    log_info "Building Flatpak GL extension for branch ${branch}"
+
+    sed \
+        --expression="s/^branch: '.*'/branch: '${branch}'/" \
+        --expression="s/^runtime-version: '.*'/runtime-version: '${branch}'/" \
+        "${MANIFEST}" > "${tmp_manifest}"
+
     flatpak-builder \
         --disable-rofiles-fuse \
         --force-clean \
         --sandbox \
         --user \
         "${BUILD_DIR}" \
-        "${MANIFEST}"
+        "${tmp_manifest}"
+
+    rm --force "${tmp_manifest}"
 }
 
 set_extension_priority() {
@@ -112,8 +129,7 @@ set_extension_priority() {
 }
 
 export_extension() {
-    local branch
-    branch="$(manifest_branch)"
+    local branch="${1}"
     log_info "Exporting extension branch ${branch} to ${OSTREE_DIR}"
 
     local -a export_args=()
@@ -177,12 +193,19 @@ write_flatpakrepo() {
 parse_args "$@"
 check_required_commands
 
+if [[ ${#BRANCHES[@]} -eq 0 ]]; then
+    BRANCHES+=("$(manifest_branch)")
+fi
+
 mkdir --parents "${OSTREE_DIR}"
-build_extension
-set_extension_priority
-export_extension
+for branch in "${BRANCHES[@]}"; do
+    build_extension "${branch}"
+    set_extension_priority
+    export_extension "${branch}"
+    rm --force --recursive "${BUILD_DIR}"
+done
+
 update_ostree_repo
 write_flatpakrepo
 
-rm --force --recursive "${BUILD_DIR}"
 log_info "Flatpak repository ready at ${OSTREE_DIR}"

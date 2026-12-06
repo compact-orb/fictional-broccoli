@@ -44,10 +44,12 @@ jobs:
             org.freedesktop.Sdk//26.08
 
       - name: Import GPG Signing Subkey
-        if: ${{ secrets.FLATPAK_GPG_PRIVATE_KEY != '' }}
         env:
           FLATPAK_GPG_PRIVATE_KEY: ${{ secrets.FLATPAK_GPG_PRIVATE_KEY }}
         run: |
+          if [[ -z "${FLATPAK_GPG_PRIVATE_KEY}" ]]; then
+            exit 0
+          fi
           gpg_dir="${RUNNER_TEMP}/gnupg"
           mkdir --mode=700 --parents "${gpg_dir}"
           printf '%s\n' "${FLATPAK_GPG_PRIVATE_KEY}" | \

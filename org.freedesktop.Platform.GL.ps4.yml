@@ -44,7 +44,6 @@ modules:
       - -Detnaviv=disabled
       - -Dfreedreno=disabled
       - -Dintel=disabled
-      - -Dlibdir=lib
       - -Dman-pages=disabled
       - -Dnouveau=disabled
       - -Dradeon=enabled
@@ -82,7 +81,6 @@ modules:
       - -Dglvnd=enabled
       - -Dglx=dri
       - -Dintel-rt=disabled
-      - -Dlibdir=lib
       - -Dlibunwind=disabled
       - -Dllvm=enabled
       - -Dlmsensors=disabled

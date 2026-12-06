@@ -3,6 +3,8 @@ branch: '26.08'
 runtime: org.freedesktop.Platform
 runtime-version: '26.08'
 sdk: org.freedesktop.Sdk
+sdk-extensions:
+  - org.freedesktop.Sdk.Extension.llvm22
 build-extension: true
 separate-locales: false
 appstream-compose: false
@@ -10,7 +12,8 @@ appstream-compose: false
 build-options:
   prefix: /usr/lib/x86_64-linux-gnu/GL/ps4
   libdir: /usr/lib/x86_64-linux-gnu/GL/ps4/lib
-  prepend-ld-library-path: /usr/lib/x86_64-linux-gnu/GL/ps4/lib
+  prepend-path: /usr/lib/x86_64-linux-gnu/GL/ps4/bin:/usr/lib/sdk/llvm22/bin
+  prepend-ld-library-path: /usr/lib/x86_64-linux-gnu/GL/ps4/lib:/usr/lib/sdk/llvm22/lib
   prepend-pkg-config-path: /usr/lib/x86_64-linux-gnu/GL/ps4/lib/pkgconfig
 
 cleanup:
